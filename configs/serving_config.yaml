@@ -1,0 +1,42 @@
+# EdgeServe serving configuration
+# All runtime tunables live here — never hardcode these values in source.
+
+tiers:
+  edge:
+    url: "http://localhost:8001"
+    model: "Qwen/Qwen2.5-1.5B-Instruct-AWQ"
+    max_tokens: 512
+    timeout_seconds: 5.0
+  cloud:
+    url: "http://localhost:8002"
+    model: "Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4"
+    max_tokens: 2048
+    timeout_seconds: 30.0
+
+router:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  log_level: "info"
+
+qos:
+  latency_sla_ms: 2000        # requests with deadline <= this go to edge
+  token_threshold: 256        # requests generating > this many tokens go to cloud
+  edge_load_limit: 0.80       # fraction of edge capacity before overflow to cloud
+  fallback_to_cloud: true
+
+benchmarks:
+  concurrency_levels: [1, 4, 8, 16, 32]
+  duration_seconds: 60
+  prompt_dataset: "ShareGPT"
+  output_dir: "results/"
+
+quantization:
+  awq:
+    bits: 4
+    group_size: 128
+    zero_point: true
+  gptq:
+    bits: 4
+    group_size: 128
+    act_order: true

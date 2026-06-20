@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  router:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./results:/app/results
+    environment:
+      - LOG_LEVEL=info
+    depends_on:
+      - vllm-edge
+      - vllm-cloud
+
+  vllm-edge:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8001:8000"
+    command: >
+      --model Qwen/Qwen2.5-1.5B-Instruct-AWQ
+      --quantization awq
+      --max-model-len 2048
+      --gpu-memory-utilization 0.5
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  vllm-cloud:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8002:8000"
+    command: >
+      --model Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4
+      --quantization gptq
+      --max-model-len 8192
+      --gpu-memory-utilization 0.85
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
